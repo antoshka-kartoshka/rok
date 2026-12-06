@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1a2e">
+<title>Поймай круг!</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: #1a1a2e;
+    font-family: system-ui, sans-serif;
+    color: #fff;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 18px;
+    font-size: 20px;
+    font-weight: bold;
+    z-index: 10;
+    pointer-events: none;
+  }
+  #game {
+    position: fixed;
+    inset: 0;
+  }
+  .circle {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffd166, #ef476f);
+    box-shadow: 0 0 20px rgba(239, 71, 111, .6);
+    cursor: pointer;
+    animation: pop .15s ease-out;
+  }
+  @keyframes pop {
+    from { transform: scale(0); }
+    to   { transform: scale(1); }
+  }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: rgba(26, 26, 46, .92);
+    z-index: 20;
+    text-align: center;
+    padding: 20px;
+  }
+  #overlay h1 { font-size: 34px; }
+  #overlay p  { font-size: 18px; color: #ccc; max-width: 300px; }
+  #btn {
+    font-size: 22px;
+    font-weight: bold;
+    padding: 16px 48px;
+    border: none;
+    border-radius: 40px;
+    background: #ef476f;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(239, 71, 111, .5);
+  }
+  #btn:active { transform: scale(.95); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <span>Очки: <span id="score">0</span></span>
+  <span>⏱ <span id="time">30</span></span>
+</div>
+
+<div id="game"></div>
+
+<div id="overlay">
+  <h1>🎯 Поймай круг!</h1>
+  <p>Нажимай на круги, пока они не исчезли. У тебя 30 секунд!</p>
+  <p id="result"></p>
+  <button id="btn">Играть</button>
+</div>
+
+<script>
+(function () {
+  var game    = document.getElementById('game');
+  var scoreEl = document.getElementById('score');
+  var timeEl  = document.getElementById('time');
+  var overlay = document.getElementById('overlay');
+  var result  = document.getElementById('result');
+  var btn     = document.getElementById('btn');
+
+  var score = 0, timeLeft = 30, playing = false;
+  var timerId = null, spawnId = null;
+
+  function spawnCircle() {
+    if (!playing) return;
+    var size = 50 + Math.random() * 40;               // 50–90 px
+    var x = Math.random() * (window.innerWidth  - size);
+    var y = 60 + Math.random() * (window.innerHeight - size - 80);
+
+    var c = document.createElement('div');
+    c.className = 'circle';
+    c.style.width  = size + 'px';
+    c.style.height = size + 'px';
+    c.style.left = x + 'px';
+    c.style.top  = y + 'px';
+
+    function hit(e) {
+      e.preventDefault();
+      if (!playing || !c.parentNode) return;
+      score++;
+      scoreEl.textContent = score;
+      if (navigator.vibrate) navigator.vibrate(30);
+      c.remove();
+    }
+    c.addEventListener('pointerdown', hit);
+
+    game.appendChild(c);
+    setTimeout(function () { if (c.parentNode) c.remove(); }, 1200);
+  }
+
+  function start() {
+    score = 0; timeLeft = 30; playing = true;
+    scoreEl.textContent = 0;
+    timeEl.textContent = 30;
+    game.innerHTML = '';
+    overlay.classList.add('hidden');
+
+    spawnId = setInterval(spawnCircle, 600);
+    timerId = setInterval(function () {
+      timeLeft--;
+      timeEl.textContent = timeLeft;
+      if (timeLeft <= 0) stop();
+    }, 1000);
+  }
+
+  function stop() {
+    playing = false;
+    clearInterval(spawnId);
+    clearInterval(timerId);
+    game.innerHTML = '';
+
+    var best = 0;
+    try {
+      best = parseInt(localStorage.getItem('best') || '0', 10);
+      if (score > best) { best = score; localStorage.setItem('best', best); }
+    } catch (e) {}
+
+    result.textContent = 'Твой результат: ' + score + ' 🏆 Рекорд: ' + best;
+    btn.textContent = 'Ещё раз';
+    overlay.classList.remove('hidden');
+  }
+
+  btn.addEventListener('click', start);
+  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+})();
+</script>
+
+</body>
+</html>
